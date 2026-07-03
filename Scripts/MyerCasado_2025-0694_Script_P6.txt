@@ -1,0 +1,270 @@
+P6 - DMVPN Phase 3 IPSec IKEv2 Hub-and-Spoke VPN
+Myer Nathaniel Casado Medina
+Matricula: 2025-0694
+
+========== R1 - HUB ==========
+enable
+configure terminal
+hostname R1-HUB
+
+interface Ethernet0/0
+ ip address 192.168.69.1 255.255.255.0
+ no shutdown
+exit
+
+interface Ethernet0/1
+ ip address 200.69.4.1 255.255.255.252
+ no shutdown
+exit
+
+interface Tunnel0
+ ip address 172.16.69.1 255.255.255.0
+ no ip redirects
+ no ip split-horizon eigrp 69
+ no ip next-hop-self eigrp 69
+ ip nhrp authentication CISCO69
+ ip nhrp network-id 69
+ ip nhrp redirect
+ tunnel source Ethernet0/1
+ tunnel mode gre multipoint
+ tunnel protection ipsec profile PROF-DMVPN
+ no shutdown
+exit
+
+ip route 0.0.0.0 0.0.0.0 200.69.4.2
+
+crypto ikev2 proposal PROP-VPN
+ encryption aes-cbc-256
+ integrity sha256
+ group 14
+exit
+
+crypto ikev2 policy POL-VPN
+ proposal PROP-VPN
+exit
+
+crypto ikev2 keyring KEY-VPN
+ peer SPOKES
+  address 0.0.0.0 0.0.0.0
+  pre-shared-key Cisco2025-0694
+ exit
+exit
+
+crypto ikev2 profile PROF-IKEV2
+ match identity remote address 0.0.0.0 0.0.0.0
+ authentication remote pre-share
+ authentication local pre-share
+ keyring local KEY-VPN
+exit
+
+crypto ipsec transform-set TS-VPN esp-aes 256 esp-sha256-hmac
+ mode transport
+exit
+
+crypto ipsec profile PROF-DMVPN
+ set transform-set TS-VPN
+ set ikev2-profile PROF-IKEV2
+exit
+
+router eigrp 69
+ network 172.16.69.0 0.0.0.255
+ network 192.168.69.0 0.0.0.255
+ no auto-summary
+exit
+
+end
+write memory
+
+
+========== R2 - ISP ==========
+enable
+configure terminal
+hostname R2-ISP
+
+interface Ethernet0/0
+ ip address 200.69.4.2 255.255.255.252
+ no shutdown
+exit
+
+interface Ethernet0/1
+ ip address 200.69.8.1 255.255.255.252
+ no shutdown
+exit
+
+interface Ethernet0/2
+ ip address 200.69.12.1 255.255.255.252
+ no shutdown
+exit
+
+end
+write memory
+
+
+========== R3 - SPOKE 1 ==========
+enable
+configure terminal
+hostname R3-SPOKE1
+
+interface Ethernet0/0
+ ip address 200.69.8.2 255.255.255.252
+ no shutdown
+exit
+
+interface Ethernet0/1
+ ip address 192.168.4.1 255.255.255.0
+ no shutdown
+exit
+
+interface Tunnel0
+ ip address 172.16.69.2 255.255.255.0
+ no ip redirects
+ ip nhrp authentication CISCO69
+ ip nhrp network-id 69
+ ip nhrp nhs 172.16.69.1 nbma 200.69.4.1 multicast
+ ip nhrp shortcut
+ tunnel source Ethernet0/0
+ tunnel mode gre multipoint
+ tunnel protection ipsec profile PROF-DMVPN
+ no shutdown
+exit
+
+ip route 0.0.0.0 0.0.0.0 200.69.8.1
+
+crypto ikev2 proposal PROP-VPN
+ encryption aes-cbc-256
+ integrity sha256
+ group 14
+exit
+
+crypto ikev2 policy POL-VPN
+ proposal PROP-VPN
+exit
+
+crypto ikev2 keyring KEY-VPN
+ peer HUB
+  address 200.69.4.1
+  pre-shared-key Cisco2025-0694
+ exit
+exit
+
+crypto ikev2 profile PROF-IKEV2
+ match identity remote address 200.69.4.1 255.255.255.255
+ authentication remote pre-share
+ authentication local pre-share
+ keyring local KEY-VPN
+exit
+
+crypto ipsec transform-set TS-VPN esp-aes 256 esp-sha256-hmac
+ mode transport
+exit
+
+crypto ipsec profile PROF-DMVPN
+ set transform-set TS-VPN
+ set ikev2-profile PROF-IKEV2
+exit
+
+router eigrp 69
+ network 172.16.69.0 0.0.0.255
+ network 192.168.4.0 0.0.0.255
+ no auto-summary
+exit
+
+end
+write memory
+
+
+========== R4 - SPOKE 2 ==========
+enable
+configure terminal
+hostname R4-SPOKE2
+
+interface Ethernet0/0
+ ip address 200.69.12.2 255.255.255.252
+ no shutdown
+exit
+
+interface Ethernet0/1
+ ip address 192.168.5.1 255.255.255.0
+ no shutdown
+exit
+
+interface Tunnel0
+ ip address 172.16.69.3 255.255.255.0
+ no ip redirects
+ ip nhrp authentication CISCO69
+ ip nhrp network-id 69
+ ip nhrp nhs 172.16.69.1 nbma 200.69.4.1 multicast
+ ip nhrp shortcut
+ tunnel source Ethernet0/0
+ tunnel mode gre multipoint
+ tunnel protection ipsec profile PROF-DMVPN
+ no shutdown
+exit
+
+ip route 0.0.0.0 0.0.0.0 200.69.12.1
+
+crypto ikev2 proposal PROP-VPN
+ encryption aes-cbc-256
+ integrity sha256
+ group 14
+exit
+
+crypto ikev2 policy POL-VPN
+ proposal PROP-VPN
+exit
+
+crypto ikev2 keyring KEY-VPN
+ peer HUB
+  address 200.69.4.1
+  pre-shared-key Cisco2025-0694
+ exit
+exit
+
+crypto ikev2 profile PROF-IKEV2
+ match identity remote address 200.69.4.1 255.255.255.255
+ authentication remote pre-share
+ authentication local pre-share
+ keyring local KEY-VPN
+exit
+
+crypto ipsec transform-set TS-VPN esp-aes 256 esp-sha256-hmac
+ mode transport
+exit
+
+crypto ipsec profile PROF-DMVPN
+ set transform-set TS-VPN
+ set ikev2-profile PROF-IKEV2
+exit
+
+router eigrp 69
+ network 172.16.69.0 0.0.0.255
+ network 192.168.5.0 0.0.0.255
+ no auto-summary
+exit
+
+end
+write memory
+
+
+========== VPC1 - LAN HUB ==========
+ip 192.168.69.10/24 192.168.69.1
+
+========== VPC6 - LAN SPOKE 1 ==========
+ip 192.168.4.10/24 192.168.4.1
+
+========== VPC7 - LAN SPOKE 2 ==========
+ip 192.168.5.10/24 192.168.5.1
+
+========== VERIFICACION ==========
+show dmvpn
+show crypto ikev2 sa
+show crypto ipsec sa
+show ip eigrp neighbors
+show ip route eigrp
+
+VPC1> ping 192.168.4.10
+VPC1> ping 192.168.5.10
+VPC6> ping 192.168.69.10
+VPC6> ping 192.168.5.10
+VPC7> ping 192.168.69.10
+VPC7> ping 192.168.4.10
